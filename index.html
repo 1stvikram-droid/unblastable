@@ -1,0 +1,655 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a0c23" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="UNBLASTABLE" />
+  <title>UNBLASTABLE: TRAP PUZZLE — AARAV TACTICS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* =========================================================================
+       DESIGN TOKENS & RESET
+       ========================================================================= */
+    :root {
+      --bg-1: #0a0c23;
+      --bg-2: #17123a;
+      --bg-3: #0c1a33;
+      --card-bg: rgba(18, 22, 50, 0.84);
+      --board-bg: rgba(10, 13, 34, 0.92);
+      --cell-empty: rgba(24, 30, 66, 0.88);
+      --cell-border: rgba(99, 120, 210, 0.24);
+
+      --cyan: #00f0ff;
+      --magenta: #ff2e93;
+      --gold: #ffb800;
+      --mint: #00e676;
+      --violet: #a855f7;
+      --coral: #ff5722;
+      --ice: #38bdf8;
+      --text-main: #ffffff;
+      --text-muted: #a5b4fc;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: linear-gradient(135deg, var(--bg-1) 0%, var(--bg-2) 50%, var(--bg-3) 100%);
+      background-size: 240% 240%;
+      animation: cosmicShift 16s ease-in-out infinite;
+      color: var(--text-main);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    @keyframes cosmicShift {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+
+    /* =========================================================================
+       FLOATING BOKEH ORBS (ALIVE COSMIC BACKDROP)
+       ========================================================================= */
+    .bokeh-layer {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(55px);
+      opacity: 0.34;
+      will-change: transform;
+    }
+
+    .orb-1 {
+      width: 240px; height: 240px;
+      background: radial-gradient(circle, var(--cyan), transparent 70%);
+      top: -40px; left: -50px;
+      animation: floatOrb1 14s ease-in-out infinite alternate;
+    }
+    .orb-2 {
+      width: 280px; height: 280px;
+      background: radial-gradient(circle, var(--magenta), transparent 70%);
+      bottom: -60px; right: -60px;
+      animation: floatOrb2 17s ease-in-out infinite alternate;
+    }
+    .orb-3 {
+      width: 200px; height: 200px;
+      background: radial-gradient(circle, var(--gold), transparent 70%);
+      top: 42%; right: -40px;
+      opacity: 0.22;
+      animation: floatOrb3 13s ease-in-out infinite alternate;
+    }
+    .orb-4 {
+      width: 220px; height: 220px;
+      background: radial-gradient(circle, var(--violet), transparent 70%);
+      bottom: 22%; left: -55px;
+      opacity: 0.28;
+      animation: floatOrb4 15s ease-in-out infinite alternate;
+    }
+
+    @keyframes floatOrb1 { to { transform: translate(65px, 75px) scale(1.15); } }
+    @keyframes floatOrb2 { to { transform: translate(-70px, -65px) scale(1.2); } }
+    @keyframes floatOrb3 { to { transform: translate(-55px, 45px) scale(0.9); } }
+    @keyframes floatOrb4 { to { transform: translate(60px, -50px) scale(1.1); } }
+
+    /* =========================================================================
+       MOBILE APP FRAME
+       ========================================================================= */
+    .app-frame {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 440px;
+      height: 100dvh;
+      max-height: 920px;
+      background: linear-gradient(180deg, rgba(16, 18, 46, 0.72) 0%, rgba(10, 12, 32, 0.88) 100%);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    @media (min-width: 460px) {
+      .app-frame {
+        height: min(94dvh, 870px);
+        border-radius: 30px;
+        border: 1.5px solid rgba(255, 255, 255, 0.14);
+        box-shadow:
+          0 30px 90px rgba(0, 0, 0, 0.8),
+          0 0 50px rgba(0, 240, 255, 0.15),
+          0 0 80px rgba(255, 46, 147, 0.1);
+      }
+    }
+
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      padding: calc(10px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom));
+      overflow: hidden;
+    }
+
+    .screen.active { display: flex; }
+
+    /* =========================================================================
+       1. ANIMATED SPLASH SCREEN
+       ========================================================================= */
+    #splashScreen {
+      justify-content: space-between;
+      align-items: center;
+      text-align: center;
+      padding-top: calc(28px + env(safe-area-inset-top));
+      padding-bottom: calc(18px + env(safe-area-inset-bottom));
+    }
+
+    .splash-top {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 9px;
+      margin-top: 8px;
+    }
+
+    .studio-credit {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 3px;
+      color: var(--gold);
+      text-transform: uppercase;
+      padding: 5px 15px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(255, 184, 0, 0.18), rgba(255, 46, 147, 0.16));
+      border: 1px solid rgba(255, 184, 0, 0.48);
+      box-shadow: 0 0 18px rgba(255, 184, 0, 0.25);
+    }
+
+    .splash-logo {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: clamp(2.55rem, 11.5vw, 3.35rem);
+      font-weight: 700;
+      letter-spacing: 2px;
+      line-height: 1;
+      margin-top: 6px;
+      background: linear-gradient(90deg, #00f0ff, #ffffff, #ff2e93, #ffb800, #00f0ff);
+      background-size: 240% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: shimmerText 5s linear infinite;
+      filter: drop-shadow(0 0 24px rgba(0, 240, 255, 0.45));
+    }
+
+    @keyframes shimmerText {
+      to { background-position: 240% center; }
+    }
+
+    .splash-subtitle {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 1.08rem;
+      font-weight: 700;
+      letter-spacing: 5.5px;
+      color: #f1f5f9;
+      text-transform: uppercase;
+    }
+
+    .splash-pill {
+      margin-top: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 18px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(255, 46, 147, 0.25), rgba(168, 85, 247, 0.25));
+      border: 1.5px solid rgba(255, 46, 147, 0.65);
+      color: #ff99c8;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 1.6px;
+      box-shadow: 0 0 22px rgba(255, 46, 147, 0.35);
+      animation: pillPulse 2.4s ease-in-out infinite;
+    }
+
+    @keyframes pillPulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 18px rgba(255, 46, 147, 0.3); }
+      50% { transform: scale(1.04); box-shadow: 0 0 28px rgba(255, 46, 147, 0.6); }
+    }
+
+    .splash-actions {
+      width: 100%;
+      max-width: 315px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 14px 18px;
+      border-radius: 16px;
+      border: none;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 1.04rem;
+      font-weight: 700;
+      letter-spacing: 1.1px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.15s, box-shadow 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn:active { transform: scale(0.95); }
+
+    .btn-neon {
+      background: linear-gradient(135deg, #00f0ff 0%, #3b82f6 52%, #a855f7 100%);
+      color: #ffffff;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 10px 28px rgba(0, 240, 255, 0.4), inset 0 2px 3px rgba(255, 255, 255, 0.55);
+    }
+
+    .btn-secondary {
+      background: rgba(24, 30, 68, 0.85);
+      color: #ffffff;
+      border: 1.5px solid rgba(0, 240, 255, 0.45);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .btn-retry {
+      background: linear-gradient(135deg, #ffb800 0%, #ff5722 50%, #ff2e93 100%);
+      color: #ffffff;
+      text-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
+      box-shadow: 0 8px 24px rgba(255, 46, 147, 0.42), inset 0 2px 3px rgba(255, 255, 255, 0.45);
+    }
+
+    .btn-youtube {
+      background: linear-gradient(135deg, #ff1e1e 0%, #b91c1c 100%);
+      color: #ffffff;
+      box-shadow: 0 6px 20px rgba(255, 0, 0, 0.35), inset 0 2px 2px rgba(255, 255, 255, 0.3);
+      text-decoration: none;
+      font-size: 0.9rem;
+    }
+
+    .btn-youtube.pulsing {
+      border: 2px solid var(--gold);
+      animation: ytPulse 1.2s infinite ease-in-out;
+    }
+
+    @keyframes ytPulse {
+      0%, 100% { box-shadow: 0 0 14px rgba(255, 46, 147, 0.6), 0 0 26px rgba(255, 184, 0, 0.5); transform: scale(1); }
+      50% { box-shadow: 0 0 26px rgba(255, 46, 147, 0.95), 0 0 42px rgba(255, 184, 0, 0.9); transform: scale(1.03); }
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .btn-danger-ghost {
+      background: rgba(255, 46, 147, 0.14);
+      color: #ff85c0;
+      border: 1px solid rgba(255, 46, 147, 0.42);
+    }
+
+    .legend-strip {
+      width: 100%;
+      background: var(--card-bg);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      padding: 10px 10px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+    }
+
+    .legend-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      text-align: center;
+    }
+
+    .legend-tile {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .legend-title {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .legend-sub {
+      font-size: 0.56rem;
+      color: var(--text-muted);
+      line-height: 1.2;
+    }
+
+    /* =========================================================================
+       2. GAMEPLAY SCREEN & HUD
+       ========================================================================= */
+    #gameScreen {
+      justify-content: space-between;
+      gap: 7px;
+    }
+
+    .top-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .hud-btn-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: var(--card-bg);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.14s, border-color 0.2s, box-shadow 0.2s;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    .icon-btn:active { transform: scale(0.9); }
+    .icon-btn:hover { border-color: var(--cyan); box-shadow: 0 0 12px rgba(0, 240, 255, 0.3); }
+    .icon-btn.music-on { border-color: rgba(0, 240, 255, 0.55); color: var(--cyan); }
+    .icon-btn.restart-btn {
+      background: linear-gradient(135deg, rgba(255, 184, 0, 0.22), rgba(255, 46, 147, 0.22));
+      border-color: rgba(255, 184, 0, 0.55);
+      color: #fde047;
+    }
+    .icon-btn.spinning svg { animation: spinOnce 0.36s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    @keyframes spinOnce { from { transform: rotate(0deg); } to { transform: rotate(-360deg); } }
+    .icon-btn svg { width: 18px; height: 18px; }
+
+    .lvl-header-card {
+      background: var(--card-bg);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 15px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.32);
+    }
+
+    .lvl-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .lvl-title-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .lvl-title {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .wave-badge {
+      display: none;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 0.63rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(255, 184, 0, 0.24), rgba(255, 87, 34, 0.24));
+      border: 1px solid var(--gold);
+      color: #fde047;
+    }
+
+    .wave-badge.visible { display: inline-flex; }
+
+    .goal-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.67rem;
+      font-weight: 700;
+      color: #7dd3fc;
+      background: rgba(0, 240, 255, 0.12);
+      border: 1px solid rgba(0, 240, 255, 0.32);
+      padding: 2px 9px;
+      border-radius: 999px;
+      width: fit-content;
+    }
+
+    .attempts-box {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      flex-shrink: 0;
+    }
+
+    .attempts-label {
+      font-size: 0.56rem;
+      font-weight: 700;
+      letter-spacing: 0.7px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .attempts-val {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: var(--magenta);
+      line-height: 1.05;
+      text-shadow: 0 0 10px rgba(255, 46, 147, 0.5);
+    }
+
+    /* Creator Mode Bar */
+    .creator-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(255, 184, 0, 0.12);
+      border: 1px solid rgba(255, 184, 0, 0.5);
+      border-radius: 11px;
+      padding: 5px 10px;
+      font-size: 0.68rem;
+      color: #fef08a;
+    }
+
+    .creator-bar.visible { display: flex; }
+
+    .creator-sol-btn {
+      background: linear-gradient(135deg, #ffb800, #ff5722);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 0.68rem;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* =========================================================================
+       DYNAMIC 5x5 / 6x6 GAME BOARD & GLOSSY 3D JEWEL BLOCKS
+       ========================================================================= */
+    .board-stage {
+      position: relative;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+    }
+
+    .board-wrapper {
+      position: relative;
+      width: min(100%, 346px, 43.5dvh);
+      aspect-ratio: 1 / 1;
+      padding: 8px;
+      border-radius: 20px;
+      background: var(--board-bg);
+      border: 2px solid rgba(0, 240, 255, 0.32);
+      box-shadow:
+        inset 0 0 28px rgba(0, 0, 0, 0.78),
+        0 14px 36px rgba(0, 0, 0, 0.65),
+        0 0 28px rgba(168, 85, 247, 0.22);
+    }
+
+    .board-wrapper.shake-sm { animation: boardShakeSm 0.26s ease both; }
+    .board-wrapper.shake-lg { animation: boardShakeLg 0.38s cubic-bezier(.36,.07,.19,.97) both; }
+
+    @keyframes boardShakeSm {
+      20%, 60% { transform: translate3d(-2px, 1px, 0); }
+      40%, 80% { transform: translate3d(2px, -1px, 0); }
+    }
+
+    @keyframes boardShakeLg {
+      10%, 90% { transform: translate3d(-3px, 1px, 0); }
+      20%, 80% { transform: translate3d(5px, -2px, 0); }
+      30%, 50%, 70% { transform: translate3d(-6px, 2px, 0); }
+      40%, 60% { transform: translate3d(6px, -2px, 0); }
+    }
+
+    .grid {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      gap: 6px;
+    }
+
+    .cell {
+      position: relative;
+      border-radius: 10px;
+      background: var(--cell-empty);
+      border: 1px solid var(--cell-border);
+      transition: transform 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+      overflow: hidden;
+    }
+
+    /* Squash-and-stretch drop juice */
+    .cell.just-placed {
+      animation: dropSquash 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes dropSquash {
+      0% { transform: scale(1.24, 0.78); }
+      55% { transform: scale(0.92, 1.08); }
+      100% { transform: scale(1, 1); }
+    }
+
+    /* Glossy 3D Bevel Specular Highlight for all Jewel Blocks */
+    .jewel-block::before {
+      content: '';
+      position: absolute;
+      top: 2px; left: 4px; right: 4px; height: 38%;
+      border-radius: 7px 7px 50% 50%;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.05) 100%);
+      pointer-events: none;
+    }
+
+    /* 6 Vivid Candy-Neon Jewel Palettes */
+    .c-cyan {
+      background: linear-gradient(145deg, #67f8ff 0%, #00d8f5 48%, #0077b6 100%);
+      border: 1px solid rgba(186, 251, 255, 0.85);
+      box-shadow: inset 0 -4px 6px rgba(0, 50, 90, 0.55), 0 0 12px rgba(0, 240, 255, 0.45);
+    }
+    .c-magenta {
+      background: linear-gradient(145deg, #ff7eb9 0%, #ff2e93 48%, #9d174d 100%);
+      border: 1px solid rgba(255, 194, 224, 0.85);
+      box-shadow: inset 0 -4px 6px rgba(90, 10, 45, 0.55), 0 0 12px rgba(255, 46, 147, 0.45);
+    }
+    .c-gold {
+      background: linear-gradient(145deg, #ffe066 0%, #ffb800 48%, #b45309 100%);
+      border: 1px solid rgba(254, 243, 199, 0.85);
+      box-shadow: inset 0 -4px 6px rgba(100, 45, 0, 0.55), 0 0 12px rgba(255, 184, 0, 0.45);
+    }
+    .c-mint {
+      background: linear-gradient(145deg, #69f0ae 0%, #00e676 48%, #047857 100%);
+      border: 1px solid rgba(209, 250, 229, 0.85);
+      box-shadow: inset 0 -4px 6px rgba(0, 65, 40, 0.55), 0 0 12px rgba(0, 230, 118, 0.45);
+    }
+    .c-violet {
+      background: linear-gradient(145deg, #d8b4fe 0%, #a855f7 48%, #581c87 100%);
+      border: 1px solid rgba(243, 232, 255, 0.85);
+      box-shadow: inset 0 -4px 6px rgba(55, 10, 95, 0.55), 0 0 12px rgba(168, 85, 247, 0.45);
+    }
+    .c-coral {
+      background: linear-gradient(145deg, #ff9e80 0%, #ff5722 48%, #9a3412 100%);
+      border: 1px solid rgba(255, 221, 209, 0.85);
+      box-shadow: inset 0 -4px 6px rgba(95, 25, 5, 0.55), 0 0 12px rgba(255, 87, 34, 0.45);
+    }
+
+    /* Ice Block 2-HP (F2) */
+    .cell.type-F2, .tile-F2 {
+      background: linear-gradient(145deg, #f0f9ff 0%, #38bdf8 45%, #0284c7 100%);
+      border: 1.5px solid #e0f2fe;
+      box-shadow: inset 0 2px 6px rgba(255, 255, 255, 0.9), inset 0 -4px 6px rgba(7, 89, 133, 0.65), 0 0 16px rgba(56, 189, 248, 0.68);
+    }
+    .cell.type-F2::after {
+      content: '';
+      position: absolute;
+      inset: -60%;
+      background: linear-gradient(115deg, transpar
